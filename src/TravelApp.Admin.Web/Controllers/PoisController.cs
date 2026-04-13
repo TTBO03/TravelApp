@@ -218,6 +218,20 @@ public class PoisController : Controller
 
     private static string BuildQrImageUrl(string qrContent)
     {
-        return $"https://quickchart.io/qr?size=260&text={Uri.EscapeDataString(qrContent)}";
+        // Generate a data:image/png;base64,... using QRCoder so QR is available immediately
+        try
+        {
+            using var qrGenerator = new QRCoder.QRCodeGenerator();
+            using var qrData = qrGenerator.CreateQrCode(qrContent, QRCoder.QRCodeGenerator.ECCLevel.Q);
+            using var qrCode = new QRCoder.PngByteQRCode(qrData);
+            var png = qrCode.GetGraphic(20);
+            var base64 = Convert.ToBase64String(png);
+            return $"data:image/png;base64,{base64}";
+        }
+        catch
+        {
+            // Fallback to external service if generation fails
+            return $"https://quickchart.io/qr?size=260&text={Uri.EscapeDataString(qrContent)}";
+        }
     }
 }

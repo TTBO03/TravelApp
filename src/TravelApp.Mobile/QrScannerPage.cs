@@ -14,8 +14,9 @@ public sealed class QrScannerPage : ContentPage
     private readonly IPoiApiClient _poiApiClient;
     private readonly CameraBarcodeReaderView _scannerView;
     private readonly Label _statusLabel;
-    private bool _isHandlingScan;
+    private bool _isProcessing;
     private readonly bool _showManualFallback;
+    private readonly TravelApp.Services.Abstractions.IToastService _toastService;
 
     public QrScannerPage()
     {
@@ -36,6 +37,8 @@ public sealed class QrScannerPage : ContentPage
         };
         _scannerView.BarcodesDetected += OnBarcodesDetected;
 
+        _toastService = MauiProgram.Services.GetRequiredService<TravelApp.Services.Abstractions.IToastService>();
+
         _statusLabel = new Label
         {
             Text = "Đang chờ quét mã...",
@@ -53,7 +56,7 @@ public sealed class QrScannerPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        _isHandlingScan = false;
+        _isProcessing = false;
         _scannerView.IsDetecting = true;
         _statusLabel.Text = "Đang chờ quét mã...";
 
@@ -293,7 +296,7 @@ public sealed class QrScannerPage : ContentPage
 
     private void OnBarcodesDetected(object? sender, BarcodeDetectionEventArgs e)
     {
-        if (_isHandlingScan)
+        if (_isProcessing)
         {
             return;
         }
@@ -304,7 +307,7 @@ public sealed class QrScannerPage : ContentPage
             return;
         }
 
-        _isHandlingScan = true;
+        _isProcessing = true;
         _scannerView.IsDetecting = false;
 
         MainThread.BeginInvokeOnMainThread(async () => await HandleScanAsync(scannedText));
@@ -320,8 +323,8 @@ public sealed class QrScannerPage : ContentPage
             if (!poiId.HasValue)
             {
                 _statusLabel.Text = "Mã QR không hợp lệ.";
-                await DisplayAlert("QR code", "Không thể đọc mã POI từ QR này.", "OK");
-                _isHandlingScan = false;
+                await _toastService.ShowAsync("Mã QR không hợp lệ.");
+                _isProcessing = false;
                 _scannerView.IsDetecting = true;
                 return;
             }
@@ -330,22 +333,23 @@ public sealed class QrScannerPage : ContentPage
             if (poi is null)
             {
                 _statusLabel.Text = "Không tìm thấy địa điểm.";
-                await DisplayAlert("QR code", $"Không tìm thấy POI có ID {poiId.Value}.", "OK");
-                _isHandlingScan = false;
+                await _toastService.ShowAsync($"Không tìm thấy POI có ID {poiId.Value}.");
+                _isProcessing = false;
                 _scannerView.IsDetecting = true;
                 return;
             }
 
             _statusLabel.Text = $"Đã tìm thấy: {poi.Title}";
+            // Navigate back then to POI detail page. Create route PoiDetailPage to handle poiId query.
             await Shell.Current.GoToAsync("..");
             await Task.Delay(150);
-            await Shell.Current.GoToAsync($"TourDetailPage?tourId={poiId.Value}");
+            await Shell.Current.GoToAsync($"PoiDetailPage?poiId={poiId.Value}");
         }
         catch (Exception ex)
         {
             _statusLabel.Text = "Lỗi khi quét QR.";
-            await DisplayAlert("QR code", $"Không thể mở POI từ QR: {ex.Message}", "OK");
-            _isHandlingScan = false;
+            await _toastService.ShowAsync($"Không thể mở POI từ QR: {ex.Message}");
+            _isProcessing = false;
             _scannerView.IsDetecting = true;
         }
     }

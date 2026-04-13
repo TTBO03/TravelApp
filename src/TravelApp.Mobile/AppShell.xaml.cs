@@ -18,6 +18,7 @@
             Routing.RegisterRoute("TourMapRoutePage", typeof(TourMapRoutePage));
             Routing.RegisterRoute("MapPage", typeof(MapPage));
             Routing.RegisterRoute("QrScannerPage", typeof(QrScannerPage));
+            Routing.RegisterRoute("PoiDetailPage", typeof(PoiDetailPage));
         }
     }
 }

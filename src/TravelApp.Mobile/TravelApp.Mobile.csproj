@@ -124,6 +124,9 @@
     <MauiXaml Update="MyAudioLibraryPage.xaml">
 		<Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
+    <MauiXaml Update="PoiDetailPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </MauiXaml>
 	  <MauiXaml Update="ProfilePage.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>

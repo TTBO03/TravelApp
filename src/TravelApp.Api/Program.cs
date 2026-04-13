@@ -8,6 +8,17 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Configure Kestrel to listen on all network interfaces so devices on the same
+// hotspot can reach the API. The port can be overridden via configuration key
+// "ApiPort" or environment variable TRAVELAPP_API_PORT. Default port is 5293.
+var apiPort = 5293;
+var portConfig = builder.Configuration["ApiPort"] ?? Environment.GetEnvironmentVariable("TRAVELAPP_API_PORT");
+if (!string.IsNullOrWhiteSpace(portConfig) && int.TryParse(portConfig, out var parsedPort))
+{
+    apiPort = parsedPort;
+}
+builder.WebHost.UseUrls($"http://0.0.0.0:{apiPort}");
+
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
 builder.Services.AddApplication();

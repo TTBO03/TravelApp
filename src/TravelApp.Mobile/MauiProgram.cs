@@ -22,13 +22,12 @@ namespace TravelApp
 
         private static string ResolveApiBaseUrl()
         {
+            // Allow overriding port with environment variable TRAVELAPP_API_PORT
+            var port = Environment.GetEnvironmentVariable("TRAVELAPP_API_PORT") ?? "5293";
 #if DEBUG
-            if (DeviceInfo.Platform == DevicePlatform.Android)
-            {
-                return "http://10.0.2.2:5293/";
-            }
-
-            return "http://localhost:5293/";
+            // For development and testing on a real Android device connected to the PC's hotspot,
+            // use the host machine IP (replace port via TRAVELAPP_API_PORT if needed).
+            return $"http://192.168.137.1:{port}/";
 #else
             return "https://api.your-domain.com/";
 #endif
@@ -84,6 +83,13 @@ namespace TravelApp
             builder.Services.AddSingleton<ITourRouteGeometryService, AzureMapsRouteGeometryService>();
             builder.Services.AddTransient<IPoiApiService, PoiApiService>();
             builder.Services.AddSingleton<IQrCodeParserService, QrCodeParserService>();
+
+            // Toast service (platform-specific override on Android)
+#if ANDROID
+            builder.Services.AddSingleton<TravelApp.Services.Abstractions.IToastService, TravelApp.Services.Platforms.Android.AndroidToastService>();
+#else
+            builder.Services.AddSingleton<TravelApp.Services.Abstractions.IToastService, TravelApp.Services.Runtime.FallbackToastService>();
+#endif
 
             builder.Services.AddSingleton(TimeProvider.System);
             builder.Services.AddSingleton<ILogService, RuntimeLogService>();
